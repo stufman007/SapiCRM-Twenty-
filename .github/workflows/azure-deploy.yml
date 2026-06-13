@@ -14,6 +14,9 @@ name: Deploy to Azure Container Apps
 # Optional:
 #   AZURE_LOCATION           - region for the first deploy (default westeurope)
 
+# Manual trigger only. Deploys touch live Azure infrastructure and require
+# secrets to be configured first (see below), so this must never run
+# automatically on push.
 on:
   workflow_dispatch:
     inputs:
@@ -21,15 +24,6 @@ on:
         description: 'Run full Bicep infra deploy (first time / infra changes)'
         type: boolean
         default: false
-  push:
-    branches:
-      - claude/azure-deploy-api-setup-mi2183
-    paths:
-      - 'packages/twenty-server/**'
-      - 'packages/twenty-front/**'
-      - 'packages/twenty-docker/twenty/**'
-      - 'packages/twenty-docker/azure/**'
-      - '.github/workflows/azure-deploy.yml'
 
 env:
   IMAGE_REPOSITORY: twenty
