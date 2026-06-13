@@ -140,4 +140,11 @@ export const CONFIG_VARIABLES_GROUP_METADATA: Record<
     isHiddenOnLoad: true,
     isHiddenInAdminPanel: true,
   },
+  [ConfigVariablesGroup.INTEGRATIONS]: {
+    position: 2200,
+    description:
+      'Ingestion gateway for landing-page lead capture and support history sync (/integrations/*).',
+    isHiddenOnLoad: true,
+    isHiddenInAdminPanel: false,
+  },
 };

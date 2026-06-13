@@ -1,0 +1,92 @@
+name: Deploy to Azure Container Apps
+
+# Builds the Twenty image, pushes it to Azure Container Registry, and deploys
+# the infrastructure (or just updates the running apps) on Azure Container Apps.
+#
+# Required GitHub secrets:
+#   AZURE_CREDENTIALS        - output of `az ad sp create-for-rbac --sdk-auth`
+#   AZURE_RESOURCE_GROUP     - target resource group (e.g. sapicrm-rg)
+#   AZURE_ACR_NAME           - Azure Container Registry name (without .azurecr.io)
+#   POSTGRES_ADMIN_PASSWORD  - Postgres admin password
+#   ENCRYPTION_KEY           - Twenty ENCRYPTION_KEY (openssl rand -base64 32)
+#   S3_PROXY_IDENTITY        - internal s3proxy identity
+#   S3_PROXY_CREDENTIAL      - internal s3proxy credential
+# Optional:
+#   AZURE_LOCATION           - region for the first deploy (default westeurope)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runInfraDeploy:
+        description: 'Run full Bicep infra deploy (first time / infra changes)'
+        type: boolean
+        default: false
+  push:
+    branches:
+      - claude/azure-deploy-api-setup-mi2183
+    paths:
+      - 'packages/twenty-server/**'
+      - 'packages/twenty-front/**'
+      - 'packages/twenty-docker/twenty/**'
+      - 'packages/twenty-docker/azure/**'
+      - '.github/workflows/azure-deploy.yml'
+
+env:
+  IMAGE_REPOSITORY: twenty
+  RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+  ACR_NAME: ${{ secrets.AZURE_ACR_NAME }}
+  LOCATION: ${{ secrets.AZURE_LOCATION || 'westeurope' }}
+  NAME_PREFIX: sapicrm
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and push image to ACR
+        run: |
+          az acr login --name "$ACR_NAME"
+          IMAGE="$ACR_NAME.azurecr.io/$IMAGE_REPOSITORY:${GITHUB_SHA::8}"
+          az acr build \
+            --registry "$ACR_NAME" \
+            --image "$IMAGE_REPOSITORY:${GITHUB_SHA::8}" \
+            --image "$IMAGE_REPOSITORY:latest" \
+            --file packages/twenty-docker/twenty/Dockerfile \
+            --target twenty \
+            .
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy infrastructure (Bicep)
+        if: ${{ github.event.inputs.runInfraDeploy == 'true' }}
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file packages/twenty-docker/azure/main.bicep \
+            --parameters packages/twenty-docker/azure/main.parameters.json \
+            --parameters \
+              location="$LOCATION" \
+              namePrefix="$NAME_PREFIX" \
+              twentyImage="$IMAGE" \
+              postgresAdminPassword="${{ secrets.POSTGRES_ADMIN_PASSWORD }}" \
+              encryptionKey="${{ secrets.ENCRYPTION_KEY }}" \
+              s3ProxyIdentity="${{ secrets.S3_PROXY_IDENTITY }}" \
+              s3ProxyCredential="${{ secrets.S3_PROXY_CREDENTIAL }}"
+
+      - name: Roll out new image to server and worker
+        if: ${{ github.event.inputs.runInfraDeploy != 'true' }}
+        run: |
+          az containerapp update \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$NAME_PREFIX-server" \
+            --image "$IMAGE"
+          az containerapp update \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$NAME_PREFIX-worker" \
+            --image "$IMAGE"
