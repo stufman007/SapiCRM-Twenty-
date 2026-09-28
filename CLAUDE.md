@@ -175,6 +175,19 @@ packages/
 Use existing helpers from `twenty-shared` instead of manual type guards:
 - `isDefined()`, `isNonEmptyString()`, `isNonEmptyArray()`
 
+## Problem-Solving Protocol (binding for all models)
+
+Work the loop: **UNDERSTAND → LOCATE → PLAN → CHANGE → VERIFY → REPORT**.
+
+1. **Understand**: read the whole error/task; state the success criterion in one sentence. Reproduce bugs first — a single-file jest run is cheap, use it as the reproduction.
+2. **Locate the root cause, not the symptom**: trace stack → file → line → why that value exists. Use the read-only Postgres MCP to decide whether a bug is frontend, backend, or data-level BEFORE editing code.
+3. **Plan**: smallest change that passes; grep callers before changing any signature; check `twenty-shared` helpers before writing new utilities.
+4. **Change**: one logical change at a time; no drive-by refactors.
+5. **Verify**: run `lint:diff-with-main` + `typecheck` + the relevant single-file test and READ the output. "Should work" without a run = not done.
+6. **Report**: first sentence = outcome; quote failures verbatim.
+
+Stop rules: the same approach failed twice → stop, write down what you tried and a new hypothesis before continuing. A "small" fix growing past ~3 files → reassess, you are likely patching a symptom. Never delete or silence a failing test to get green.
+
 ## Development Workflow
 
 IMPORTANT: Use Context7 for code generation, setup or configuration steps, or library/API documentation. Automatically use the Context7 MCP tools to resolve library IDs and get library docs without waiting for explicit requests.
