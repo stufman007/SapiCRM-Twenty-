@@ -1830,6 +1830,104 @@ export class ConfigVariables {
   })
   @IsOptional()
   APP_REGISTRY_TOKEN: string;
+
+  // Integrations: public ingestion gateway for landing-page lead capture and
+  // server-to-server support history sync. See
+  // src/engine/core-modules/integrations/README.md
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'Master switch for the integrations ingestion gateway (/integrations/*). Disabled by default.',
+    type: ConfigVariableType.BOOLEAN,
+  })
+  @IsOptional()
+  INTEGRATIONS_API_ENABLED = false;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'Base URL the integrations gateway uses to forward records to the internal Twenty REST API. Defaults to the local server.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  INTEGRATIONS_INTERNAL_API_URL: string = 'http://localhost:3000';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    isSensitive: true,
+    description:
+      'Twenty API key (Bearer token) used server-side by the integrations gateway to create records. Generate one in Settings > APIs & Webhooks.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  INTEGRATIONS_TWENTY_API_KEY: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    isSensitive: true,
+    description:
+      'Public token landing pages must send (header x-integration-token or body token) to POST /integrations/leads.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  LEADS_CAPTURE_TOKEN: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'Comma-separated list of origins allowed to call /integrations/leads from the browser (CORS). Use * to allow any origin.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  LEADS_ALLOWED_ORIGINS: string = '*';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'REST object (nameSingular plural path) leads are created in. Defaults to people.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  LEADS_TARGET_OBJECT: string = 'people';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    isSensitive: true,
+    description:
+      'Server-to-server token required to POST /integrations/support (support history sync).',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  SUPPORT_INGEST_TOKEN: string;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'REST object support history records are created in. Defaults to notes.',
+    type: ConfigVariableType.STRING,
+  })
+  @IsOptional()
+  SUPPORT_TARGET_OBJECT: string = 'notes';
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'Max requests per IP per time window for the integrations gateway.',
+    type: ConfigVariableType.NUMBER,
+  })
+  @CastToPositiveNumber()
+  @IsOptional()
+  INTEGRATIONS_RATE_LIMIT: number = 30;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.INTEGRATIONS,
+    description:
+      'Time window in milliseconds for the integrations gateway rate limit.',
+    type: ConfigVariableType.NUMBER,
+  })
+  @CastToPositiveNumber()
+  @IsOptional()
+  INTEGRATIONS_RATE_TTL: number = 60000;
 }
 
 export const validate = (config: Record<string, unknown>): ConfigVariables => {
